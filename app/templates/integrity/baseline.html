@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Baseline — {{ watch_path.display_name }}{% endblock %}
+{% block page_title %}Baseline{% endblock %}
+{% block page_sub %}{{ watch_path.display_name }}{% endblock %}
+
+{% block content %}
+<div class="ph flex items-center justify-between">
+  <div>
+    <h1 class="ph-title">📐 Baseline Snapshot</h1>
+    <p class="ph-sub">
+      <span class="mono">{{ watch_path.path }}</span>
+      · {{ records|length }} file(s) · {{ watch_path.algorithm.upper() }}
+      {% if records %}· Captured {{ records[0].baseline_at.strftime('%b %d, %Y %H:%M UTC') }}{% endif %}
+    </p>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <a href="{{ url_for('monitor.paths') }}" class="btn btn-secondary">← Back</a>
+    <form method="POST" action="{{ url_for('integrity.establish', path_id=watch_path.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-purple" id="rebaseline-btn"
+              onclick="this.disabled=true; this.innerHTML='<span class=\'spin\'>↻</span> Indexing…'">
+        🔄 Re-establish Baseline
+      </button>
+    </form>
+  </div>
+</div>
+
+{% if records %}
+<div class="card">
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>File Path</th>
+          <th>{{ watch_path.algorithm.upper() }} Hash</th>
+          <th>Size</th>
+          <th>Captured</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td class="text-muted text-xs">{{ loop.index }}</td>
+          <td style="max-width:360px; word-break:break-all;">
+            <span class="mono" style="font-size:11.5px">{{ r.file_path }}</span>
+          </td>
+          <td>
+            <span class="mono hash-val" style="cursor:pointer"
+                  onclick="copyText('{{ r.file_hash }}', this)"
+                  title="Click to copy">{{ r.file_hash[:24] }}…</span>
+          </td>
+          <td class="text-muted text-xs">{{ format_size(r.file_size) }}</td>
+          <td class="text-muted text-xs">{{ r.baseline_at.strftime('%b %d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty">
+    <div class="empty-emoji">📐</div>
+    <h3>No baseline established</h3>
+    <p>Click <strong>Re-establish Baseline</strong> above to index all files in this path.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

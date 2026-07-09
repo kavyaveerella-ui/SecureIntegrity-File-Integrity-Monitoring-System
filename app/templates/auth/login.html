@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — SecureIntegrity</title>
+  <meta name="description" content="Sign in to SecureIntegrity file integrity monitoring.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-icon">🛡️</div>
+      <h1>SecureIntegrity</h1>
+      <p>Sign in to your monitoring dashboard</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}" style="margin-bottom:16px; position:static; animation:none;">
+          {{ msg }}
+        </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.login') }}" novalidate id="login-form">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
+                      id="email", placeholder="you@example.com", autocomplete="email") }}
+        {% for e in form.email.errors %}
+        <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                         id="password", placeholder="••••••••", autocomplete="current-password") }}
+        {% for e in form.password.errors %}
+        <div class="invalid-feedback">{{ e }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
+        {{ form.remember_me(id="remember_me") }}
+        <label for="remember_me" class="form-label" style="margin:0; cursor:pointer;">Remember me</label>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full" id="login-btn" style="width:100%; justify-content:center;">
+        Sign In →
+      </button>
+    </form>
+
+    <div class="auth-link">
+      Don't have an account? <a href="{{ url_for('auth.register') }}">Create one</a>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Scan Reports{% endblock %}
+{% block page_title %}Scan Reports{% endblock %}
+{% block page_sub %}Full history of all integrity scans{% endblock %}
+
+{% block content %}
+<div class="ph flex items-center justify-between">
+  <div>
+    <h1 class="ph-title">Scan Reports</h1>
+    <p class="ph-sub">{{ pagination.total }} report(s) total</p>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-6" style="padding:16px 20px;">
+  <form method="GET" action="{{ url_for('reports.list_reports') }}" class="flex gap-3 items-center" style="flex-wrap:wrap;">
+    <select class="form-control" name="status" id="status-filter" style="width:auto; min-width:180px;" onchange="this.form.submit()">
+      <option value="">All Statuses</option>
+      <option value="clean" {{ 'selected' if status_filter == 'clean' }}>✓ Clean</option>
+      <option value="changes_detected" {{ 'selected' if status_filter == 'changes_detected' }}>⚠ Changes Detected</option>
+      <option value="error" {{ 'selected' if status_filter == 'error' }}>✗ Error</option>
+    </select>
+    <select class="form-control" name="path_id" id="path-filter" style="width:auto; min-width:220px;" onchange="this.form.submit()">
+      <option value="">All Paths</option>
+      {% for p in user_paths %}
+      <option value="{{ p.id }}" {{ 'selected' if path_filter == p.id }}>{{ p.display_name }}</option>
+      {% endfor %}
+    </select>
+    {% if status_filter or path_filter %}
+    <a href="{{ url_for('reports.list_reports') }}" class="btn btn-secondary btn-sm">✕ Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if scans %}
+<div class="card">
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Watch Path</th>
+          <th>Status</th>
+          <th>Files</th>
+          <th style="color:var(--orange)">Modified</th>
+          <th style="color:var(--red)">Deleted</th>
+          <th style="color:var(--green)">Added</th>
+          <th>Scanned At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+        <tr>
+          <td class="text-muted text-xs">#{{ s.id }}</td>
+          <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            {{ s.watch_path.display_name }}
+          </td>
+          <td>
+            {% if s.status == 'clean' %}
+            <span class="badge b-success">✓ Clean</span>
+            {% elif s.status == 'changes_detected' %}
+            <span class="badge b-warn">⚠ Changes</span>
+            {% else %}
+            <span class="badge b-danger">✗ Error</span>
+            {% endif %}
+          </td>
+          <td class="text-muted">{{ s.total_files }}</td>
+          <td class="{{ 'text-orange' if s.modified_count > 0 }}">{{ s.modified_count }}</td>
+          <td class="{{ 'text-red' if s.deleted_count > 0 }}">{{ s.deleted_count }}</td>
+          <td class="{{ 'text-green' if s.added_count > 0 }}">{{ s.added_count }}</td>
+          <td class="text-muted text-xs">{{ s.scanned_at.strftime('%b %d, %Y %H:%M') }}</td>
+          <td>
+            <a href="{{ url_for('reports.report_detail', report_id=s.id) }}"
+               class="btn btn-sm btn-secondary">Detail →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pagination.pages > 1 %}
+  <div style="display:flex; align-items:center; justify-content:space-between; padding:16px 0 4px; flex-wrap:wrap; gap:8px;">
+    <span class="text-muted text-sm">
+      Page {{ pagination.page }} of {{ pagination.pages }}
+      ({{ pagination.total }} results)
+    </span>
+    <div style="display:flex; gap:6px;">
+      {% if pagination.has_prev %}
+      <a href="{{ url_for('reports.list_reports', page=pagination.prev_num, status=status_filter, path_id=path_filter) }}"
+         class="btn btn-sm btn-secondary">← Prev</a>
+      {% endif %}
+      {% if pagination.has_next %}
+      <a href="{{ url_for('reports.list_reports', page=pagination.next_num, status=status_filter, path_id=path_filter) }}"
+         class="btn btn-sm btn-secondary">Next →</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty">
+    <div class="empty-emoji">📋</div>
+    <h3>No reports found</h3>
+    <p>Run a scan from the Watch Paths page to generate a report.</p>
+    <a href="{{ url_for('monitor.paths') }}" class="btn btn-primary">Go to Watch Paths</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

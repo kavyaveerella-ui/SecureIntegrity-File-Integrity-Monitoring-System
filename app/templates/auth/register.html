@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — SecureIntegrity</title>
+  <meta name="description" content="Create a SecureIntegrity monitoring account.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-icon">🔐</div>
+      <h1>Create Account</h1>
+      <p>Start monitoring your files with SecureIntegrity</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+        <div class="flash flash-{{ cat }}" style="margin-bottom:16px; position:static; animation:none;">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate id="register-form">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""),
+                         id="username", placeholder="johndoe", autocomplete="username") }}
+        {% for e in form.username.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""),
+                      id="email", placeholder="you@example.com", autocomplete="email") }}
+        {% for e in form.email.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password <span class="text-muted">(min 8 chars)</span></label>
+        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""),
+                         id="password", placeholder="••••••••", autocomplete="new-password") }}
+        {% for e in form.password.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password2">Confirm Password</label>
+        {{ form.password2(class="form-control" + (" is-invalid" if form.password2.errors else ""),
+                          id="password2", placeholder="••••••••", autocomplete="new-password") }}
+        {% for e in form.password2.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
+      </div>
+
+      <button type="submit" class="btn btn-primary" id="register-btn" style="width:100%; justify-content:center;">
+        Create Account →
+      </button>
+    </form>
+
+    <div class="auth-link">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

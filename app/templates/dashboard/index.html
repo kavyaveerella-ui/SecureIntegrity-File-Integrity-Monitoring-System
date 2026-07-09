@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Welcome back, {{ current_user.username }}{% endblock %}
+
+{% block content %}
+<!-- ── Stat Cards ─────────────────────────────────────────────── -->
+<div class="stats-row">
+  <div class="stat-card" style="--c: var(--cyan)">
+    <div class="stat-icon">📁</div>
+    <div class="stat-num">{{ total_paths }}</div>
+    <div class="stat-lbl">Watch Paths</div>
+  </div>
+  <div class="stat-card" style="--c: var(--green)">
+    <div class="stat-icon">✅</div>
+    <div class="stat-num">{{ paths_with_baseline }}</div>
+    <div class="stat-lbl">Baselined</div>
+  </div>
+  <div class="stat-card" style="--c: var(--purple)">
+    <div class="stat-icon">🔍</div>
+    <div class="stat-num">{{ total_scans }}</div>
+    <div class="stat-lbl">Total Scans</div>
+  </div>
+  <div class="stat-card" style="--c: {{ 'var(--red)' if unread_alerts > 0 else 'var(--orange)' }}">
+    <div class="stat-icon">🔔</div>
+    <div class="stat-num">{{ unread_alerts }}</div>
+    <div class="stat-lbl">Unread Alerts</div>
+  </div>
+</div>
+
+<!-- ── Charts Row ─────────────────────────────────────────────── -->
+<div class="g2 mb-6">
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Activity — Last 14 Days</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="scanHistoryChart"
+              data-labels='{{ chart_labels | tojson }}'
+              data-modified='{{ chart_modified | tojson }}'
+              data-deleted='{{ chart_deleted | tojson }}'
+              data-added='{{ chart_added | tojson }}'></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Scan Status</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="statusDonutChart"
+              data-clean="{{ clean_scans }}"
+              data-changed="{{ changed_scans }}"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Bottom Row ─────────────────────────────────────────────── -->
+<div class="g2">
+  <!-- Recent Alerts -->
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Recent Alerts</span>
+      {% if unread_alerts > 0 %}
+      <button class="btn btn-sm btn-secondary" onclick="markAllRead()">Mark all read</button>
+      {% endif %}
+    </div>
+    {% if recent_alerts %}
+    <div class="alert-feed">
+      {% for alert in recent_alerts %}
+      <div class="a-item {{ 'unread' if not alert.is_read }}">
+        <div class="a-dot dot-{{ alert.severity }}"></div>
+        <div>
+          <div class="a-msg">{{ alert.message }}</div>
+          <div class="a-time">{{ alert.created_at.strftime('%b %d, %H:%M UTC') }}</div>
+        </div>
+        {% if alert.scan_result_id %}
+        <a href="{{ url_for('reports.report_detail', report_id=alert.scan_result_id) }}"
+           class="btn btn-sm btn-secondary" style="margin-left:auto; flex-shrink:0">View</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-emoji">🔕</div>
+      <h3>No alerts yet</h3>
+      <p>Alerts appear here when a scan detects file changes.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Recent Scans -->
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">Recent Scans</span>
+      <a href="{{ url_for('reports.list_reports') }}" class="btn btn-sm btn-secondary">All Reports →</a>
+    </div>
+    {% if recent_scans %}
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>Path</th>
+            <th>Status</th>
+            <th>Changes</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_scans %}
+          <tr>
+            <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              {{ s.watch_path.display_name }}
+            </td>
+            <td>
+              {% if s.status == 'clean' %}
+              <span class="badge b-success">✓ Clean</span>
+              {% elif s.status == 'changes_detected' %}
+              <span class="badge b-warn">⚠ Changes</span>
+              {% else %}
+              <span class="badge b-danger">✗ Error</span>
+              {% endif %}
+            </td>
+            <td>{{ s.total_changes }}</td>
+            <td class="text-muted text-xs">{{ s.scanned_at.strftime('%b %d %H:%M') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty-emoji">📋</div>
+      <h3>No scans yet</h3>
+      <p>Add a watch path, establish a baseline, then run a scan.</p>
+      <a href="{{ url_for('monitor.paths') }}" class="btn btn-primary">Get Started</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

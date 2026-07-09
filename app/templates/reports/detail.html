@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Report #{{ scan.id }}{% endblock %}
+{% block page_title %}Report #{{ scan.id }}{% endblock %}
+{% block page_sub %}{{ scan.watch_path.display_name }} · {{ scan.scanned_at.strftime('%b %d, %Y %H:%M UTC') }}{% endblock %}
+
+{% block content %}
+<div class="ph flex items-center justify-between">
+  <div>
+    <h1 class="ph-title">
+      {% if scan.status == 'clean' %}✓ Clean Scan{% elif scan.status == 'changes_detected' %}⚠ Changes Detected{% else %}✗ Scan Error{% endif %}
+    </h1>
+    <p class="ph-sub">
+      <span class="mono">{{ scan.watch_path.path }}</span>
+      · {{ scan.watch_path.algorithm.upper() }}
+    </p>
+  </div>
+  <a href="{{ url_for('reports.list_reports') }}" class="btn btn-secondary">← All Reports</a>
+</div>
+
+<!-- Summary row -->
+<div class="stats-row mb-6">
+  <div class="stat-card" style="--c:var(--cyan)">
+    <div class="stat-icon">📁</div>
+    <div class="stat-num">{{ scan.total_files }}</div>
+    <div class="stat-lbl">Total Files</div>
+  </div>
+  <div class="stat-card" style="--c:var(--orange)">
+    <div class="stat-icon">✏️</div>
+    <div class="stat-num">{{ scan.modified_count }}</div>
+    <div class="stat-lbl">Modified</div>
+  </div>
+  <div class="stat-card" style="--c:var(--red)">
+    <div class="stat-icon">🗑️</div>
+    <div class="stat-num">{{ scan.deleted_count }}</div>
+    <div class="stat-lbl">Deleted</div>
+  </div>
+  <div class="stat-card" style="--c:var(--green)">
+    <div class="stat-icon">➕</div>
+    <div class="stat-num">{{ scan.added_count }}</div>
+    <div class="stat-lbl">Added</div>
+  </div>
+</div>
+
+{% if scan.status == 'error' %}
+<div class="card" style="border-color:rgba(239,68,68,0.3);">
+  <div class="card-title" style="color:var(--red); margin-bottom:10px;">⚠ Scan Error</div>
+  <code class="mono">{{ scan.error_message }}</code>
+</div>
+
+{% elif events %}
+<div class="card">
+  <div class="card-hd">
+    <span class="card-title">File Changes ({{ events|length }})</span>
+    <div style="display:flex; gap:8px;">
+      <span class="badge b-mod">✏ {{ scan.modified_count }} Modified</span>
+      <span class="badge b-del">✗ {{ scan.deleted_count }} Deleted</span>
+      <span class="badge b-add">+ {{ scan.added_count }} Added</span>
+    </div>
+  </div>
+
+  {% for ev in events %}
+  <div class="diff-entry">
+    <div class="diff-hd">
+      {% if ev.event_type == 'MODIFIED' %}
+      <span class="badge b-mod">✏ MODIFIED</span>
+      {% elif ev.event_type == 'DELETED' %}
+      <span class="badge b-del">✗ DELETED</span>
+      {% else %}
+      <span class="badge b-add">+ ADDED</span>
+      {% endif %}
+      <span style="color:var(--txt-2); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+        {{ ev.file_path }}
+      </span>
+    </div>
+
+    {% if ev.event_type == 'MODIFIED' %}
+    <div class="diff-body">
+      <div class="diff-row">
+        <div>
+          <div class="diff-col-lbl">Baseline Hash</div>
+          <div class="hash-val">{{ ev.old_hash or '—' }}</div>
+          <div class="text-muted text-xs" style="margin-top:4px;">Size: {{ format_size(ev.old_size) }}</div>
+        </div>
+        <div>
+          <div class="diff-col-lbl" style="color:var(--orange)">Current Hash</div>
+          <div class="hash-val" style="color:var(--orange)">{{ ev.new_hash or '—' }}</div>
+          <div class="text-muted text-xs" style="margin-top:4px;">Size: {{ format_size(ev.new_size) }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% elif ev.event_type == 'DELETED' %}
+    <div class="diff-body">
+      <div class="diff-col-lbl">Last known hash</div>
+      <div class="hash-val" style="color:var(--red)">{{ ev.old_hash or '—' }}</div>
+      <div class="text-muted text-xs" style="margin-top:4px;">Last known size: {{ format_size(ev.old_size) }}</div>
+    </div>
+
+    {% else %}{# ADDED #}
+    <div class="diff-body">
+      <div class="diff-col-lbl" style="color:var(--green)">New file hash</div>
+      <div class="hash-val" style="color:var(--green)">{{ ev.new_hash or '—' }}</div>
+      <div class="text-muted text-xs" style="margin-top:4px;">Size: {{ format_size(ev.new_size) }}</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="card">
+  <div class="empty">
+    <div class="empty-emoji">✅</div>
+    <h3>No changes detected</h3>
+    <p>All {{ scan.total_files }} file(s) matched their baseline hashes.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
